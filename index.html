@@ -1,0 +1,164 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alien Chess Hub Events</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f0f6ff;
+        margin: 0;
+        padding: 0;
+        color: #003366;
+    }
+
+    header {
+        background: #0a3d91;
+        color: white;
+        text-align: center;
+        padding: 20px;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .container {
+        max-width: 900px;
+        margin: 30px auto;
+        padding: 10px;
+    }
+
+    .event-card {
+        background: white;
+        border-left: 6px solid #0a3d91;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        transition: 0.3s;
+    }
+
+    .event-card:hover {
+        transform: scale(1.02);
+    }
+
+    .event-title {
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .event-date {
+        margin-top: 5px;
+        font-size: 14px;
+        color: #555;
+    }
+
+    .event-category {
+        margin-top: 8px;
+        font-weight: bold;
+        color: #0a3d91;
+    }
+
+    .countdown {
+        margin-top: 8px;
+        font-size: 14px;
+        font-weight: bold;
+        color: #cc0000;
+    }
+
+    a {
+        text-decoration: none;
+        color: inherit;
+    }
+</style>
+</head>
+
+<body>
+
+<header>♟️ Alien Chess Hub - Today’s Events</header>
+
+<div class="container" id="events">
+    Loading events...
+</div>
+
+<script>
+const clubName = "alien-chess-hub";
+const apiURL = `https://api.chess.com/pub/club/${clubName}/events`;
+
+function getCategory(name) {
+    name = name.toLowerCase();
+
+    if (name.includes("vote")) return "🗳️ Vote Chess";
+    if (name.includes("daily")) return "☀️ Daily Match";
+    if (name.includes("arena")) return "⚔️ Multi Club Arena";
+    if (name.includes("tournament")) return "🏟️ Tournament";
+
+    return "♟️ General Event";
+}
+
+function getCountdown(startTime) {
+    const now = new Date().getTime();
+    const distance = (startTime * 1000) - now;
+
+    if (distance <= 0) return "🔴 Live / Started";
+
+    const hours = Math.floor((distance % (1000*60*60*24)) / (1000*60*60));
+    const minutes = Math.floor((distance % (1000*60*60)) / (1000*60));
+    const seconds = Math.floor((distance % (1000*60)) / 1000);
+
+    return `⏳ ${hours}h ${minutes}m ${seconds}s`;
+}
+
+function loadEvents() {
+    fetch(apiURL)
+        .then(response => response.json())
+        .then(data => {
+            const eventsContainer = document.getElementById("events");
+            eventsContainer.innerHTML = "";
+
+            const events = data.events
+                .sort((a, b) => b.start_time - a.start_time)
+                .slice(0, 3);
+
+            events.forEach(event => {
+                const date = new Date(event.start_time * 1000);
+
+                const eventHTML = `
+                    <a href="${event.url}" target="_blank">
+                        <div class="event-card">
+                            <div class="event-title">${event.name}</div>
+                            <div class="event-date">📅 ${date.toDateString()}</div>
+                            <div class="event-category">${getCategory(event.name)}</div>
+                            <div class="countdown" id="cd-${event.start_time}">
+                                ⏳ Loading...
+                            </div>
+                        </div>
+                    </a>
+                `;
+
+                eventsContainer.innerHTML += eventHTML;
+            });
+
+            setInterval(() => {
+                events.forEach(event => {
+                    const el = document.getElementById(`cd-${event.start_time}`);
+                    if (el) {
+                        el.innerHTML = getCountdown(event.start_time);
+                    }
+                });
+            }, 1000);
+        })
+        .catch(error => {
+            document.getElementById("events").innerHTML =
+                "⚠️ Unable to load events. Check club name or internet.";
+        });
+}
+
+loadEvents();
+</script>
+
+</body>
+</html>
+```
